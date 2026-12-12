@@ -344,7 +344,9 @@ async function setup(canvas) {
     const matrix = [c, 0, -s, -s * u, v, -c * u, s * v, u, c * v];
     const w = canvas.width,
       h = canvas.height;
-    const sy = Math.min(2.3, Math.max(1.32, (w / h) * 1.28)),
+    const normalFov = Math.min(2.3, Math.max(1.32, (w / h) * 1.28)),
+      wideFov = Math.min(2.65, Math.max(1.045, (w / h) * 1.315)),
+      sy = normalFov + (wideFov - normalFov) * (camera.air || 0),
       sx = (sy * h) / w;
 
     gl.enable(gl.DEPTH_TEST);
@@ -357,7 +359,7 @@ async function setup(canvas) {
       gl.uniform1f(shadow.seconds, t);
       for (let i = 0; i < groups.length; i++) {
         const g = groups[i];
-        if (g.shadow) draw(g);
+        if (g.shadow && !g.visitors) draw(g);
       }
     }
 
@@ -393,6 +395,7 @@ async function setup(canvas) {
       ].entries())
         gl.uniform1i(world[k], i + 2);
       for (const g of groups) {
+        if (g.visitors && y < 12) continue;
         if (g.r) {
           if (ref) continue;
           let dx = g.x - x,

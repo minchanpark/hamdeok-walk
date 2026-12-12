@@ -450,6 +450,100 @@ p {
   }
 }
 
-.sources { margin-top:18px; font-size:11px; color:#d4e1e3; line-height:1.65 }
-.sources a{color:#ffdb96}
-dialog {max-height:90dvh; overflow-y:auto;touch-action:pan-y}
+.sources {
+  margin-top: 18px;
+  font-size: 11px;
+  color: #d4e1e3;
+  line-height: 1.65;
+}
+.sources a {
+  color: #ffdb96;
+}
+dialog {
+  max-height: 90dvh;
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+
+.flight-ui {
+  position: fixed;
+  right: var(--x);
+  top: calc(var(--y) + env(safe-area-inset-top) + 62px);
+  display: flex;
+  gap: 10px;
+  align-items: end;
+  flex-direction: column;
+  pointer-events: none;
+}
+#view,
+#altitude {
+  border: 1px solid #ffffff68;
+  background: #0e343e78;
+  color: white;
+  backdrop-filter: blur(15px);
+  -webkit-backdrop-filter: blur(15px);
+  border-radius: 30px;
+}
+#view {
+  font-size: 14px;
+  line-height: 1;
+  font-weight: 600;
+  gap: 8px;
+  padding: 0 16px;
+  height: 40px;
+  letter-spacing: -0.2px;
+}
+#view svg {
+  width: 18px;
+}
+#altitude {
+  pointer-events: auto;
+  display: grid;
+  grid-template-columns: 36px 53px 36px;
+  overflow: hidden;
+}
+#altitude button {
+  height: 37px;
+  font-size: 19px;
+  touch-action: none;
+}
+#altitude #home {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+#view:hover,
+#altitude button:hover {
+  background: #102c39a8;
+}
+body:not(.air) #altitude,
+.clean .flight-ui,
+.air #line i {
+  display: none;
+}
+.air #route button:before {
+  background: white;
+}
+@media (max-width: 680px), (pointer: coarse) {
+  .flight-ui {
+    top: calc(var(--y) + env(safe-area-inset-top) + 52px);
+    gap: 8px;
+  }
+  #view {
+    font-size: 13px;
+    padding: 0 11px;
+    gap: 5px;
+    height: 36px;
+  }
+  #altitude {
+    grid-template-columns: 32px 48px 32px;
+  }
+  #altitude button {
+    height: 34px;
+  }
+}
+@media (max-height: 420px) {
+  .flight-ui {
+    flex-direction: row-reverse;
+  }
+}

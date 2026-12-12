@@ -7,12 +7,12 @@
 <title>함덕해수욕장 · 제주 산책</title>
 <meta property="og:title" content="함덕해수욕장 · 제주 3D 산책">
 <meta property="og:type" content="website">
-<meta property="og:description" content="파도 소리를 켜고 함덕의 백사장부터 옥빛 물가까지 직접 걸어 보세요.">
-<meta property="og:image" content="https://minchanpark.github.io/hamdeok-walk/preview.jpg?v=2">
+<meta property="og:description" content="바다 위에서 함덕의 두 곶과 백사장을 내려다보고, 모래사장으로 내려가 산책해 보세요.">
+<meta property="og:image" content="https://minchanpark.github.io/hamdeok-walk/preview.jpg?v=3">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="description" content="서우봉을 바라보며 함덕의 백사장과 얕은 바다를 걷는 3D 제주 산책.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23058c9f'/%3E%3Ccircle cx='19' cy='10' r='6' fill='%23ffe4a2'/%3E%3Cpath d='M3 20Q8 15 16 20T29 20M4 25Q8 20 16 25T28 25' stroke='white' fill='none' stroke-width='2'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <canvas aria-label="제주 함덕해수욕장 3D 산책" tabindex="0"></canvas>
@@ -30,6 +30,9 @@
 <button id="full" aria-label="전체 화면" title="전체 화면"><svg><path class="off" d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/><path class="on" d="M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5"/></svg></button>
 </nav>
 </header>
+<div class="flight-ui">
+<button id="view" title="시점 전환 (V)"><svg viewBox="0 0 24 24"><path d="M2 15l10-5 10 5-10 5-10-5Zm0-5 10-5 10 5"/></svg><span>지상으로</span></button>
+<div id="altitude"><button id="higher" aria-label="고도 높이기" title="고도 높이기 (E)">＋</button><button id="home" title="항공 전경으로 복귀" aria-label="항공 전경으로 복귀"><span>63 m</span></button><button id="lower" aria-label="고도 낮추기" title="고도 낮추기 (Q)">−</button></div></div>
 <div id="loading" role="status">함덕 바다를 불러오는 중…</div>
 <div class="controls">
   <div id="route" aria-label="탐방 지점으로 이동">
@@ -47,24 +50,27 @@
 <button id="close" aria-label="닫기"><svg><path d="M5 5l14 14M19 5 5 19"/></svg></button>
 <small>HAMDEOK · JEJU</small><h2>산책하는 방법</h2>
 <dl class="desk">
+<dt>항공 · 지상 전환</dt><dd>V</dd>
+<dt>고도 조절</dt><dd>휠 또는 E / Q</dd>
 <dt>앞뒤 · 좌우 이동</dt><dd>W A S D</dd>
 <dt>시선 돌리기</dt><dd>마우스 드래그</dd>
 <dt>전진 · 후진 / 방향 전환</dt><dd>↑ ↓ / ← →</dd>
 <dt>빠르게 걷기</dt><dd>Shift + 이동</dd>
-<dt>산책로로 돌아가기</dt><dd>R</dd>
+<dt>시점 초기화</dt><dd>R</dd>
 <dt>화면 표시 숨기기 · 복원</dt><dd>H</dd>
 </dl>
 <dl class="touch">
+<dt>비행 고도</dt><dd>＋ / −</dd>
 <dt>이동</dt><dd>왼쪽 조이스틱</dd>
 <dt>시선 돌리기</dt><dd>화면 드래그</dd>
 </dl>
-<p>아래 지점 이름을 누르면 해당 위치로 이동합니다. 자동 산책 중에도 자유롭게 둘러볼 수 있어요. 직접 움직이면 자동 산책이 멈춥니다.</p>
+<p>고도 숫자를 누르면 처음 전경으로 돌아갑니다. 아래 지점 이름을 누르면 해당 장소에 착지합니다. 항공 전경에서 자동 산책을 누르면 입구까지 날아간 뒤 물가까지 걸어갑니다. 직접 움직이면 자동 산책이 멈춥니다.</p>
 <div class="sources">서우봉 원경 · <a href="https://commons.wikimedia.org/wiki/File:Hamdeok_Beach_May_2026_04.jpg" target="_blank" rel="noopener">Grapesurgeon</a> 사진 일부를 잘라 색상과 원근을 조정했습니다. <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a><br>하늘과 재질 · <a href="https://polyhaven.com/" target="_blank" rel="noopener">Poly Haven</a> CC0</div>
 </dialog>
 <script>
 document.querySelectorAll('svg:not([viewBox])').forEach(s=>s.setAttribute("viewBox","0 0 24 24"));
 </script>
-<script src="scene.js?v=2"></script>
-<script src="shaders.js?v=2"></script>
-<script src="render.js?v=2"></script>
-<script src="app.js?v=2"></script></body></html>
+<script src="scene.js?v=3"></script>
+<script src="shaders.js?v=3"></script>
+<script src="render.js?v=3"></script>
+<script src="app.js?v=3"></script></body></html>

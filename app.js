@@ -75,7 +75,7 @@ function step() {
 }
 async function main() {
   const { render, height, track, rocks } = await setup(canvas);
-  const stops = [0, 32, 70],
+  const stops = [0, 67, 132],
     keys = new Set(),
     camera = {};
   let x,
@@ -92,16 +92,67 @@ async function main() {
     swing = 0,
     time = 0,
     lookOffset = 0;
+  let air = true,
+    altitude = 64,
+    flight = null;
+  function mode(flying) {
+    air = flying;
+    document.body.classList.toggle("air", air);
+    $("#view span").textContent = air ? "지상으로" : "항공 전경";
+    $(".guide kbd:last-of-type").parentElement.lastChild.textContent = air
+      ? "비행"
+      : "이동";
+  }
+  function overview() {
+    setAuto(false);
+    flight = null;
+    mode(true);
+    const narrow = innerWidth < innerHeight;
+    x = narrow ? -375 : -245;
+    z = 83;
+    altitude = y = narrow ? 102 : 63;
+    yaw = PI / 2;
+    pitch = narrow ? -0.21 : -0.184;
+    swing = travel = 0;
+    route();
+  }
+  function changeView() {
+    if (air) place(1);
+    else overview();
+  }
+  $("#view").onclick = changeView;
+  $("#home").onclick = overview;
+  const climb = (delta) => {
+    if (air && !flight) altitude = clamp(altitude + delta, 21, 168);
+  };
+  $("#higher").onclick = () => climb(12);
+  $("#lower").onclick = () => climb(-12);
+  canvas.addEventListener(
+    "wheel",
+    (e) => {
+      if (air && !help.open) {
+        e.preventDefault();
+        climb(-clamp(e.deltaY * 0.086, -11, 11));
+      }
+    },
+    { passive: false },
+  );
   function course(z) {
     return Math.atan((track(z + 5) - track(z)) / 5);
   }
   function setAuto(v) {
+    if (!v && flight) {
+      flight = null;
+      altitude = clamp(y, 21, 168);
+    }
     auto = v;
     $("#auto").setAttribute("aria-pressed", String(v));
     $("#auto span").textContent = v ? "산책 중지" : "자동 산책";
     if (v) lookOffset = 0;
   }
   function jump(to, view = course(to), tilt = -0.095) {
+    flight = null;
+    mode(false);
     setAuto(false);
     z = to;
     x = track(z);
@@ -112,21 +163,40 @@ async function main() {
     route();
   }
   function place(i) {
-    jump(stops[i], [-0.422, -0.37, -0.81][i], [-0.129, -0.084, -0.13][i]);
+    jump(stops[i], [-0.12, -0.51, -1.14][i], [-0.129, -0.084, -0.13][i]);
   }
   const markers = Array.from(document.querySelectorAll("[data-stop]"));
-  place(0);
+  overview();
   markers.forEach((el, i) => (el.onclick = () => place(i)));
   function route() {
-    const at = clamp(z, 0, stops[2]);
+    const at = air ? 0 : clamp(z, 0, stops[2]);
     const progress =
-      at < 32 ? (50 * at) / 32 : 50 + (50 * (at - 32)) / (stops[2] - 32);
+      at < 67 ? (50 * at) / 67 : 50 + (50 * (at - 67)) / (stops[2] - 67);
     $("#route").style.setProperty("--progress", progress + "%");
     markers.forEach((b, i) =>
-      b.setAttribute("aria-current", String(Math.abs(at - stops[i]) < 0.6)),
+      b.setAttribute(
+        "aria-current",
+        String(!air && Math.abs(at - stops[i]) < 0.6),
+      ),
     );
   }
   function toggleWalk() {
+    if (air) {
+      if (flight) {
+        flight = null;
+        setAuto(false);
+        altitude = clamp(y, 21, 168);
+        return;
+      }
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        place(0);
+        setAuto(true);
+        return;
+      }
+      flight = { x, y, z, yaw, pitch, t: 0 };
+      setAuto(true);
+      return;
+    }
     if (!auto && (z >= stops[2] - 0.02 || Math.abs(x - track(z)) > 1.1))
       place(0);
     setAuto(!auto);
@@ -166,6 +236,8 @@ async function main() {
     $("#full").setAttribute("aria-label", $("#full").title);
   });
   const moves = [
+    "KeyQ",
+    "KeyE",
     "KeyW",
     "KeyA",
     "KeyS",
@@ -186,7 +258,11 @@ async function main() {
       if (auto && !code.startsWith("Shift")) setAuto(false);
     }
     if (e.repeat) return;
-    if (code === "KeyR") jump(clamp(z, 0, 70));
+    if (code === "KeyR") {
+      if (air) overview();
+      else jump(clamp(z, 0, 132));
+    }
+    if (code === "KeyV") changeView();
     if (code === "KeyH") document.body.classList.toggle("clean");
     if (code === "Escape") document.body.classList.remove("clean");
   });
@@ -251,14 +327,55 @@ async function main() {
     let oldX = x,
       oldZ = z;
     const key = (k) => (keys.has(k) ? 1 : 0);
+    if (air) {
+      if (flight) {
+        const start = flight;
+        start.t += dt;
+        const t = ease(0, 5.6, start.t);
+        x = start.x + (track(0) - start.x) * t;
+        z = start.z * (1 - t) - 31 * sin(PI * t);
+        const target = height(track(0), 0) + 1.575;
+        y = target + (start.y - target) * (1 - t) + 16 * sin(t * PI);
+        yaw =
+          start.yaw + wrap(-0.12 - start.yaw) * ease(0.43, 1, t) + lookOffset;
+        pitch = start.pitch + (-0.129 - start.pitch) * t - 0.18 * sin(PI * t);
+        if (t >= 1) {
+          const finalLook = lookOffset;
+          place(0);
+          setAuto(true);
+          lookOffset = finalLook;
+          yaw += lookOffset;
+        }
+      } else {
+        yaw += (key("ArrowRight") - key("ArrowLeft")) * dt * 1.27;
+        climb((key("KeyE") - key("KeyQ")) * dt * 36);
+        const f =
+          key("KeyW") + key("ArrowUp") - key("KeyS") - key("ArrowDown") + joyY;
+        const side = key("KeyD") - key("KeyA") + joyX;
+        const speed =
+          (dt * (key("ShiftLeft") || key("ShiftRight") ? 69 : 32)) /
+          max(1, hypot(f, side));
+        x = clamp(x + (sin(yaw) * f + cos(yaw) * side) * speed, -425, 44);
+        z = clamp(z + (cos(yaw) * f - sin(yaw) * side) * speed, -92, 221);
+        const previousY = y;
+        y += (altitude - y) * (1 - exp(-dt * 6));
+        pitch = clamp(pitch - (y - previousY) * 0.0028, -1.48, 1.18);
+      }
+      const str = Math.round(y) + " m";
+      if ($("#home span").textContent !== str)
+        $("#home span").textContent = str;
+      Object.assign(camera, { x, y, z, yaw, pitch, air: ease(6, 21, y) });
+      return;
+    }
+    camera.air = 0;
     if (auto) {
-      const dz = dt * 2.15 * clamp((stops[2] - z) * 0.8, 0.18, 1);
+      const dz = dt * 2.74 * clamp((stops[2] - z) * 0.8, 0.18, 1);
       z = Math.min(z + dz, stops[2]);
       x = track(z) + (oldX - track(oldZ)) * exp(-dt * 2.4);
-      const pan = clamp((z - 40) / 30, 0, 1);
+      const pan = clamp((z - 65) / 67, 0, 1);
       yaw +=
         wrap(
-          (course(z) * 0.57 - 0.24) * (1 - pan) - 0.84 * pan + lookOffset - yaw,
+          (course(z) * 0.55 - 0.35) * (1 - pan) - 1.28 * pan + lookOffset - yaw,
         ) *
         (1 - exp(-dt * 3.5));
       if (z >= stops[2]) {
@@ -275,7 +392,7 @@ async function main() {
         max(1, hypot(f, side));
       const nextZ = z + (cos(yaw) * f - sin(yaw) * side) * speed,
         nextX = x + (sin(yaw) * f + cos(yaw) * side) * speed;
-      z = clamp(nextZ, -7, 88);
+      z = clamp(nextZ, -7, 158);
 
       let slideX = nextX;
       // Deflect the walker around the larger basalt boulders.
@@ -287,10 +404,21 @@ async function main() {
             dist = hypot(dx, dz);
           if (dist < r && dist > 0.0001) {
             slideX += dx * (r / dist - 1);
-            z = clamp(z + dz * (r / dist - 1), -7, 88);
+            z = clamp(z + dz * (r / dist - 1), -7, 158);
           }
         }
-      x = clamp(slideX, shore(z) - 7, 18);
+      const waterLimit = shore(z) - 14;
+      const westPoint = -8 - 36 * ease(41, 52, z);
+      x = clamp(
+        slideX,
+        z < 52 ? Math.max(westPoint, waterLimit) : waterLimit,
+        41,
+      );
+      // Keep the walking camera on the beach side of the breakwater.
+      if (z > 132 && x < 21) {
+        const wall = 130.9 + 0.356 * (18 - x);
+        if (z > wall) z = wall;
+      }
       if (z < 12 && Math.abs(oldX - track(oldZ)) < 1.18 && oldZ < 12)
         x = clamp(x, track(z) - 1.16, track(z) + 1.16);
       if (

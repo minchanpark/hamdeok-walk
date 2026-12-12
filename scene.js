@@ -1,11 +1,17 @@
-// +z east, +x inland
+// Scene metres. The central sand flat is flanked by the cafe spit and eastern park.
 function shore(z) {
   return (
-    0.0018 * (z - 42) ** 2 -
-    3 +
-    1.1 * sin(z * 0.095) -
-    9 * exp(-(((z + 6) / 12) ** 2)) -
-    21 * exp(-(((z - 105) / 22) ** 2))
+    15 +
+    9 * sin(z * 0.027) -
+    41 * ease(-125, -50, z) -
+    68 * ease(-58, -18, z) +
+    54 * ease(-18, 10, z) +
+    15 * ease(34, 56, z) -
+    24 * ease(118, 168, z) -
+    63 * ease(160, 201, z) +
+    60 * ease(204, 265, z) +
+    1.5 * sin(z * 0.101) +
+    0.55 * sin(z * 0.214)
   );
 }
 function ease(a, b, v) {
@@ -13,30 +19,40 @@ function ease(a, b, v) {
   return t * t * (3 - 2 * t);
 }
 function track(z) {
-  const t = ease(11, 32, z);
+  const t = ease(34, 61, z);
   return (
-    (3 - 0.14 * z) * (1 - t) + (shore(z) + 4.4 - 6.1 * ease(32, 70, z)) * t
+    (-2 - 0.14 * min(z, 15)) * (1 - t) +
+    t * (shore(z) + 16 - 18 * ease(61, 132, z))
   );
 }
 function ground(x, z) {
-  let d = x - shore(z),
-    dune = 2.95 * ease(17, -4, z) * ease(-6, 2, x);
-  return (
-    d * 0.072 +
-    (sin(z * 0.65 + x) * 0.046 +
-      sin(z * 1.42 - x * 0.77) * 0.022 +
-      0.14 * sin(x * 0.53 + z * 0.23)) *
-      ease(1, 10, d) +
-    dune +
-    ease(14, 22, x) * 1.6
-  );
+  const d = x - shore(z);
+  const ledge = 2.9 * ease(17, -4, z) * ease(-10, 1, x) * ease(-23, -7, z);
+  const flank =
+    5.3 * ease(144, 169, z) * ease(0, 15, d) +
+    3.5 * ease(52, 28, z) * ease(0, 10, d) * ease(1, -18, x);
+  const sand =
+    0.048 * d +
+    0.053 * sin(z * 0.41 + x) * ease(0, 6, d) +
+    0.12 * sin(z * 0.14 - x * 0.27) * ease(1, 12, d);
+  const shelf =
+    d * 0.034 - 0.022 * sin(z * 0.18 + x * 0.28) + 0.014 * min(0, d + 39);
+  let h = (d < 0 ? shelf : sand) + ledge + flank * ease(318, 246, z);
+  if (z > 231 || z < -105)
+    h +=
+      min(1, max(0, d * 0.06)) *
+      ease(0, 140, max(z - 231, -105 - z)) *
+      (3.7 + 2.7 * cos(z * 0.047) + 1.7 * sin(x * 0.07));
+  h += (5.2 - h) * ease(35, 59, x);
+  return h;
 }
 function deck(z) {
-  return ground(track(z), z) + 0.24 - 0.2 * ease(10, 13, z);
+  return ground(track(z), z) + 0.25 - 0.2 * ease(10, 13, z);
 }
 function height(x, z) {
   return z < 13 && Math.abs(x - track(z)) < 1.45 ? deck(z) : ground(x, z);
 }
+
 function buildWorld(gl, mobile) {
   let seed = 912345;
   function rand() {
@@ -184,26 +200,48 @@ function buildWorld(gl, mobile) {
       last = row;
     }
   }
-  grid(-32, 46, -48, 145, 130, 322, ground, cream, 0);
-  grid(
-    -340,
-    -32,
-    -48,
-    145,
-    24,
-    120,
-    (x, z) => ground(-32, z) + (x + 32) * 0.12,
-    cream,
-    0,
-  );
+  grid(-112, 60, -78, 230, 150, 255, ground, cream, 0);
+  grid(-112, 60, -575, -78, 40, 110, ground, cream, 0);
+  grid(-112, 60, 230, 622, 42, 125, ground, cream, 0);
+  grid(-720, -112, -575, 622, 14, 180, ground, cream, 0);
+  // Continue the coast into the mist on each side of the playable cove.
+  for (const side of [-1, 1]) {
+    const edge = side < 0 ? -575 : 622;
+    const far = edge + side * 1950;
+    grid(
+      -320,
+      1200,
+      min(edge, far),
+      max(edge, far),
+      106,
+      88,
+      (x, z) => {
+        const end = ease(0, 220, Math.abs(z - edge));
+        const coast = 85 + 119 * sin(z * 0.008) + 69 * sin(z * 0.017);
+        const value = min(
+          17 + (sin(z * 0.019) + cos(x * 0.042)) * 6,
+          (x - coast) * 0.15,
+        );
+        const base = x > 60 ? 4 : ground(x, edge);
+        return base + (value - base) * end;
+      },
+      [0.23, 0.34, 0.274],
+      11,
+    );
+  }
   group();
-  // Relief for the eastern headland. Project the measured skyline of the
+  // Relief for the eastern headland. Project the visible skyline of the
   // photographic strip onto progressively nearer fields and headland spurs.
   const relief = (u, t) => {
     const z =
       430 - 65 * u - 44 * Math.sin(u * 8) - 76 * (1 - t) * ease(0.34, 0.73, u);
     const x = (u * 1.145 - 0.706) * z;
-    return [x, (t - 0.064) * 0.218 * z, z];
+    const taper = ease(0.54, 0.92, u);
+    return [
+      x,
+      (t - 0.064) * 0.218 * z * (1 - 0.91 * taper) - taper * 4.2,
+      z + 36 * taper,
+    ];
   };
   for (let i = 0; i < 120; i++)
     for (let j = 0; j < 14; j++) {
@@ -306,30 +344,30 @@ function buildWorld(gl, mobile) {
       r > 0.7 ? 14 : 6,
       r > 0.7 ? 9 : 4,
     );
-    if (h > 0.42 && z >= -10 && z < 92) rocks.push(x, z, r + 0.1);
+    if (h > 0.42 && z >= -10 && z < 166) rocks.push(x, z, r + 0.1);
   }
   for (let i = 0; i < 470; i++) {
     let z = rnd(-12, 13),
-      x = rnd(-14, 13);
+      x = rnd(-14, 11);
     if (
       Math.abs(x - track(z)) < 2.35 ||
       x < shore(z) - 6 ||
       (z > 5 && x > shore(z) - 1 && x < track(z))
     )
       continue;
-    rock(x, z, rnd(0.13, 1.1));
+    rock(x, z, rnd(0.13, 0.83));
   }
   for (let [X, Z, R] of [
-    [-10, 16, 2.2],
-    [-12, 19, 1.7],
-    [-24, 36, 1.75],
-    [-12, 62, 1.6],
-    [-21, 72, 4.1],
-    [-17, 76, 2.2],
-    [-14, 90, 5],
-    [-27, 102, 9],
-    [-41, -22, 14],
-    [-22, -30, 12],
+    [-36, 39, 4.1],
+    [-29, 44, 2.9],
+    [-21, 46, 1.8],
+    [-57, 161, 5.6],
+    [-64, 166, 3.9],
+    [-94, 187, 7.2],
+    [-45, 6, 5.1],
+    [-76, -5, 5],
+    [-97, -19, 8],
+    [-63, -32, 5],
   ]) {
     for (let i = 0; i < 44; i++) {
       let a = rand() * TAU,
@@ -346,7 +384,7 @@ function buildWorld(gl, mobile) {
     }
   }
   for (let i = 0; i < 490; i++) {
-    let z = rnd(-4, 92),
+    let z = rnd(15, 146),
       x = shore(z) + rnd(-2, 13);
     rock(x, z, 0.009 + rand() ** 6 * 0.037);
   }
@@ -427,16 +465,10 @@ function buildWorld(gl, mobile) {
     aqua = [0.245, 0.505, 0.519],
     gold = [0.82, 0.654, 0.432];
   for (let i = 0; i < 14; i++) {
-    let z = 23 + i * 5.75 + rnd(-1.3, 1.3);
+    let z = 28 + i * 8.3 + rnd(-1.3, 1.3);
     if ([2, 4, 5, 9, 12].includes(i)) continue;
-    umbrella(
-      shore(z) + rnd(10.3, 13.1),
-      z,
-      rnd(1.49, 1.82),
-      [red, gold, aqua, red][i % 4],
-    );
-    if (i % 4 === 1)
-      umbrella(shore(z) + 15.4, z + 1, 1.74, [aqua, red, gold][i % 3]);
+    umbrella(rnd(24, 34), z, rnd(1.49, 1.82), [red, gold, aqua, red][i % 4]);
+    if (i % 4 === 1) umbrella(34, z + 1, 1.74, [aqua, red, gold][i % 3]);
   }
   group();
   // Coastal vegetation
@@ -492,121 +524,452 @@ function buildWorld(gl, mobile) {
       }
     }
   }
-  for (let i = 0; i < 22; i++)
-    palm(rnd(18.6, 23), -12 + i * 6 + rnd(-2, 2), rnd(5.6, 9.7));
-  for (let i = 0; i < 410; i++) {
-    let z = rnd(-42, 143),
-      x = rnd(21, 32),
-      r = rnd(0.61, 2.12);
+  // Coastal street, rows of trees, basalt banks and both shoulders of the bay
+  for (let i = 0; i < 20; i++)
+    palm(rnd(43, 51), -36 + i * 13 + rnd(-3, 3), rnd(6, 10));
+  for (let i = 0; i < 12; i++) palm(rnd(-29, 36), rnd(168, 207), rnd(5.1, 9));
+  for (let i = 0; i < 8; i++) palm(rnd(-6, 28), rnd(-37, -12), rnd(5, 9));
+  group();
+  for (let i = 0; i < 820; i++) {
+    let z = rnd(-111, 263),
+      x = rnd(52, 56),
+      r = rnd(0.39, 1.35);
+    if (z > 48 && z < 122 && rand() < 0.81) continue;
     blob(
       x,
-      ground(x, z) + 0.33 * r,
+      ground(x, z) + 0.45 * r,
       z,
       r,
-      r * 0.9,
+      r * 0.87,
       r,
-      mul(leaf, rnd(0.6, 1.08)),
+      mul(leaf, rnd(0.57, 1.15)),
       5,
-      7,
-      4,
+      6,
+      3,
     );
   }
-  for (let i = 0; i < 1850; i++) {
-    let z = rnd(-11, 135),
-      x = rnd(19, 24),
-      r = rnd(0.21, 1.1);
+  for (let i = 0; i < 1650; i++) {
+    let z = rnd(-65, 228);
+    if (z > 45 && z < 149) continue;
+    let x = shore(z) + rnd(-1.54, 5.44),
+      r = rnd(0.35, 1.63);
     blob(
       x,
-      ground(x, z) + rnd(0.1, 1.2),
+      ground(x, z) + r * 0.05,
       z,
       r,
-      r * 0.95,
-      r,
-      mul([0.21, 0.326, 0.138], rnd(0.63, 1.26)),
-      5,
+      r * rnd(0.54, 1.07),
+      r * 0.91,
+      mul(black, rnd(0.67, 1.25)),
+      2,
       6,
       4,
     );
   }
-  group();
-  function hotel(x, y, z, w, h, d) {
-    const base = mul(cream, rnd(0.69, 0.95));
-    box(x, y, z, w, h, d, base);
-    for (let j = 1; j < h / 3.2; j++) {
-      let t = y + j * 3.1 - 0.3;
-      for (let i = 0; i < d / 3.2 - 1; i++)
-        box(
-          x - w / 2,
-          t,
-          z - d / 2 + 2.3 + i * 3.2,
-          0.13,
-          1.98,
-          2.62,
-          [0.16, 0.27, 0.338],
-        );
-      box(x - w / 2 - 0.45, t - 0.26, z, 1.55, 0.23, d + 0.5, base);
-      box(x - w / 2 - 0.98, t, z, 0.07, 0.69, d, [0.35, 0.479, 0.52]);
-    }
-    box(x, y + h, z, w + 0.6, 0.26, d + 0.68, cream);
-    box(x, y + h, z, w * 0.38, 1.67, d * 0.38, base);
-  }
-  for (let i = 0; i < 13; i++)
-    hotel(rnd(43, 57), 3, i * 17 - 44, 14, rnd(5, 14), rnd(13, 17));
-  // Shoreline planting and the low basalt retaining wall behind the sand.
-  for (let i = 0; i < 455; i++) {
-    let z = rnd(-6, 121),
-      x = rnd(16.4, 17.1);
-    rock(x, z, rnd(0.26, 0.6), ground(x, z) + 0.12, 0.85);
-  }
-  // A low spit connects the back of the cove to the foot of Seoubong.
-  for (let i = 0; i < 345; i++) {
-    let x = rnd(-63, 29),
-      z = 181 + sin(x * 0.115) * 9 + rnd(-7, 7);
-    rock(x, z, rnd(0.68, 2.64), rnd(-1, 0.28), rnd(0.45, 0.83));
-  }
-  // Rocky point with an arched white footbridge and a glass-fronted cafe
-  for (let i = 0; i < 120; i++)
-    rock(rnd(-47, -11), rnd(-42, -28), rnd(1, 3), rnd(-0.4, 1.4));
-  box(-24, 2, -34, 19, 4, 8, [0.14, 0.214, 0.257]);
-  for (let i = 0; i < 14; i++)
-    box(-33 + i * 1.4, 2, -29.88, 0.14, 4, 0.23, cream);
-  box(-24, 5.96, -34, 20, 0.35, 9.4, wood);
-  box(-24, 2, -30, 21, 0.41, 3.6, cream);
-  for (let i = 0; i < 36; i++) {
-    let x = -18 - i * 0.83;
-    box(x, 2.36, -28.45, 0.055, 1.08, 0.066, cream);
-  }
-  box(-32.55, 3.4, -28.45, 29.3, 0.08, 0.08, cream);
-  function bridge(i) {
-    return [-9 - 0.86 * i, 1.42 + 1.64 * sin((PI * i) / 28), -9 - 0.91 * i];
-  }
-  for (let i = 0; i < 28; i++) {
-    let a = bridge(i),
-      b = bridge(i + 1);
-    for (let s of [-1, 1]) {
-      let off = [s, 0, -s],
-        m = add(a, off),
-        n = add(b, off);
-      tube(m, n, 0.15, 0.15, cream);
-      tube(m, add(m, [0, 1.06, 0]), 0.054, 0.054, cream, 1, 5);
-      for (let h of [0.47, 1.05])
-        tube(add(m, [0, h, 0]), add(n, [0, h, 0]), 0.056, 0.056, cream, 1, 6);
-      if (i % 5 === 0) tube(m, add(m, [0, -4, 0]), 0.16, 0.16, cream);
-    }
-    quad(
-      add(a, [1, 0, -1]),
-      add(b, [1, 0, -1]),
-      add(b, [-1, 0, 1]),
-      add(a, [-1, 0, 1]),
-      wood,
+  // A short basalt groyne and two paths across the park.
+  for (let i = 0; i < 175; i++) {
+    let u = rand(),
+      x = -53 + 70 * u + rnd(-1, 1),
+      z = 158 - 25 * u + rnd(-1, 1);
+    blob(
+      x,
+      ground(x, z) + 0.3,
+      z,
+      rnd(0.47, 1.19),
+      rnd(0.4, 0.87),
+      1,
+      mul(black, rnd(0.78, 1.18)),
+      2,
+      6,
       3,
     );
   }
+  function lane(a, b, width, col) {
+    let prev;
+    const off = mul(unit([a[1] - b[1], 0, b[0] - a[0]]), width / 2);
+    for (let j = 0; j <= 80; j++) {
+      const at = (s) => {
+        const x = a[0] + ((b[0] - a[0]) * j) / 80 + off[0] * s,
+          z = a[1] + ((b[1] - a[1]) * j) / 80 + off[2] * s;
+        return [x, ground(x, z) + 0.14, z];
+      };
+      let next = [at(-1), at(1)];
+      if (prev) quad(prev[0], prev[1], next[1], next[0], col);
+      prev = next;
+    }
+  }
+  lane([-83, 199], [48, 164], 3, [0.76, 0.723, 0.625]);
+  lane([-22, 174], [23, 250], 2.7, [0.76, 0.723, 0.625]);
+  group();
+  // Coffee terrace on the western promontory
+  const tiles = [0.211, 0.228, 0.245],
+    stucco = [0.89, 0.852, 0.764];
+  function pavilion(x, y, z, w, d, h) {
+    box(x, y, z, w, h, d, [0.136, 0.216, 0.248], 10);
+    box(x, y - 0.38, z, w + 2, 0.5, d + 2, wood, 3);
+    for (let t = 0; t <= d; t += 2.6)
+      for (let s of [-1, 1])
+        box(x + s * (w / 2 + 0.08), y, z - d / 2 + t, 0.18, h, 0.165, wood, 3);
+    for (let s of [-1, 1]) {
+      box(x + s * w * 0.5, y + h - 0.18, z, 0.39, 0.4, d + 0.2, wood, 3);
+      box(x + s * w * 0.5, y + 1.1, z, 0.25, 0.11, d + 0.2, wood, 3);
+      tri(
+        [x + s * w * 0.58, y + h, z + d * 0.57],
+        [x + s * w * 0.58, y + h, z - d * 0.57],
+        [x + s * w * 0.58, y + h + 1.44, z],
+        wood,
+        3,
+      );
+    }
+    for (let t = 0; t <= w; t += 2.6)
+      box(x - w / 2 + t, y, z + d / 2 + 0.08, 0.16, h, 0.16, stucco);
+    for (let s of [-1, 1]) {
+      const a = [x - w * 0.58, y + h, z + d * 0.57 * s],
+        b = [x + w * 0.58, y + h, z + d * 0.57 * s];
+      const c = [x + w * 0.58, y + h + 1.44, z],
+        e = [x - w * 0.58, y + h + 1.44, z];
+      quad(a, b, c, e, mul(tiles, s > 0 ? 1.32 : 1.65), 3);
+    }
+  }
+  box(-21, 0.27, 23, 24, 4.48, 37, [0.24, 0.225, 0.217], 2);
+  box(-21, 4.74, 23, 25, 0.4, 38, [0.565, 0.443, 0.32], 3);
+  pavilion(-21, 5.27, 29, 15, 16, 4.3);
+  pavilion(-22, 5.23, 13, 14, 12, 3.5);
+  for (let i = 0; i < 26; i++) {
+    let z = 5.2 + i * 1.39;
+    tube([-8.55, 5, z], [-8.55, 6.21, z], 0.042, 0.042, wood, 3, 6);
+  }
+  tube([-8.55, 6.21, 5], [-8.55, 6.21, 40], 0.056, 0.056, wood, 3, 6);
+  for (let i = 0; i < 26; i++) {
+    const z = 5.2 + i * 1.39;
+    tube([-33.2, 5, z], [-33.2, 6.21, z], 0.052, 0.052, cream, 1, 4);
+  }
+  tube([-33.2, 6.21, 5], [-33.2, 6.21, 40], 0.061, 0.061, cream, 1, 5);
+  for (let t = 0; t < 4; t++)
+    pavilion(-53 + 6 * t, ground(-53 + 6 * t, -24) + 0.05, -24, 4.8, 5, 2.08);
+  for (let i = 0; i < 15; i++) {
+    const x = rnd(-29, 23),
+      z = rnd(-44, -22);
+    box(x, ground(x, z), z, 2, 1.43, 3.9, rand() < 0.6 ? cream : tiles);
+  }
+  group();
+  group();
+  // Beach visitors are built at pedestrian scale so the size of the bay reads from above.
+  function visitor(x, z, rotation) {
+    const base = ground(x, z) - 0.04,
+      H = rnd(0.91, 1.08);
+    const point = (a, b, d) => [
+      x + H * (cos(rotation) * a + sin(rotation) * d),
+      base + b * H,
+      z + H * (-sin(rotation) * a + cos(rotation) * d),
+    ];
+    const shirt = [
+      stucco,
+      tiles,
+      wood,
+      [0.44, 0.56, 0.68],
+      red,
+      [0.26, 0.32, 0.34],
+      cream,
+      [0.41, 0.53, 0.51],
+      gold,
+    ][Math.floor(rand() * 9)];
+    const jeans = rand() < 0.26 ? [0.76, 0.68, 0.524] : [0.145, 0.189, 0.244],
+      skin = mul([0.81, 0.594, 0.438], rnd(0.74, 1.1));
+    const stride = rnd(-0.21, 0.21);
+    tube(point(0, 0.8, 0), point(0, 1.36, 0), 0.167 * H, 0.19 * H, shirt, 1, 7);
+    tube(point(0, 1.33, 0), point(0, 1.51, 0), 0.082, 0.07, skin, 1, 5);
+    let f = point(0, 1.56, 0.017);
+    blob(...f, 0.112 * H, 0.134 * H, 0.117 * H, skin, 1, 7, 4);
+    blob(
+      f[0],
+      f[1] + 0.075,
+      f[2],
+      0.117 * H,
+      0.085 * H,
+      0.126 * H,
+      tiles,
+      1,
+      7,
+      3,
+    );
+    if (rand() < 0.3)
+      tube(point(0, 1.62, 0), point(0, 1.657, 0), 0.205, 0.17, cream, 1, 8);
+    for (let s of [-1, 1]) {
+      const foot = point(s * 0.111, 0.062, s * stride),
+        knee = point(s * 0.104, 0.458, s * stride * 0.43 + 0.067);
+      tube(foot, knee, 0.045, 0.064, skin, 1, 5);
+      tube(knee, point(0.087 * s, 0.863, 0), 0.088, 0.104, jeans, 1, 5);
+      tube(
+        foot,
+        add(foot, polar(PI / 2 - rotation, 0.15)),
+        0.056,
+        0.05,
+        stucco,
+        1,
+        5,
+      );
+      const elbow = point(s * 0.237, 1.07, -s * stride * 0.58);
+      tube(point(0.143 * s, 1.34, 0), elbow, 0.075, 0.058, shirt, 1, 5);
+      tube(
+        elbow,
+        point(s * 0.246, 0.811, 0.136 - s * stride),
+        0.056,
+        0.039,
+        skin,
+        1,
+        5,
+      );
+    }
+  }
+  for (let i = 0; i < 38; i++) {
+    const z = rnd(49, 148),
+      d = i < 19 ? rnd(-14, 6) : rnd(6, 46),
+      x = shore(z) + d;
+    if (
+      Math.abs(x - track(z)) < 6 ||
+      x > 20 ||
+      hypot(x - track(67), z - 67) < 15
+    )
+      continue;
+    for (let j = 0; j < (i % 3 === 1 ? 1 : 2); j++)
+      visitor(x + rnd(-1.56, 1.56), z + j * rnd(1.7, 3.82), i * 1.74 + PI * j);
+  }
+  group();
+
+  groups.at(-1).visitors = true;
+  // Village blocks, with projected windows and planted courtyards.
+  const grass = [0.226, 0.339, 0.216],
+    street = [0.35, 0.369, 0.363];
+  box(617, 3, 0, 1120, 2, 1250, grass, 11);
+  box(65, 5.03, 0, 17, 0.22, 1250, street);
+  for (let s of [57.8, 71.5]) {
+    box(s, 5.25, 0, 1.86, 0.16, 1180, [0.72, 0.72, 0.665]);
+    box(s + 1.16, 5.26, 0, 0.135, 0.01, 1180, cream);
+  }
+  for (let i = -90; i < 90; i++) box(65, 5.26, i * 6, 0.125, 0.017, 2.9, gold);
+  for (let i = 0; i < 52; i++) {
+    const z = -180 + i * 8.5;
+    if (rand() > 0.33) {
+      const x = rand() < 0.5 ? 60 : 70,
+        k = rand();
+      box(
+        x,
+        5.32,
+        z,
+        1.81,
+        0.71,
+        4.4,
+        k < 0.38 ? cream : k < 0.89 ? tiles : red,
+      );
+      box(x, 6.03, z, 1.7, 0.67, 2.46, k < 0.38 ? stucco : tiles);
+    }
+    if (i % 2 === 0) {
+      tube([57, 5.2, z], [57, 11.6, z], 0.091, 0.065, tiles, 1, 4);
+      box(57.63, 11.6, z, 1.47, 0.18, 0.27, tiles);
+    }
+  }
+  function block(x, z, w, d, h, k, redRoof) {
+    const base = mul(
+      [
+        [0.785, 0.766, 0.731],
+        [0.676, 0.654, 0.62],
+        [0.32, 0.351, 0.38],
+        [0.794, 0.797, 0.776],
+        [0.625, 0.606, 0.577],
+      ][k],
+      rnd(0.64, 1.07),
+    );
+    box(x, 3.98, z, w, h, d, base, 9);
+    const y = 3.98 + h,
+      roof = redRoof
+        ? [0.646, 0.37, 0.28]
+        : rand() < 0.14
+          ? [0.202, 0.412, 0.426]
+          : mul(base, 0.785);
+    box(x, y, z, w + 0.34, 0.29, d + 0.43, roof);
+    if (redRoof) {
+      for (let s of [-1, 1])
+        quad(
+          [x + s * w * 0.54, y + 0.24, z - d * 0.52],
+          [x + s * w * 0.54, y + 0.24, z + d * 0.52],
+          [x, y + 2.26, z + d * 0.52],
+          [x, y + 2.26, z - d * 0.52],
+          mul(roof, s === 1 ? 1.06 : 1.36),
+        );
+    } else
+      box(
+        x - 1,
+        y + 0.29,
+        z + 0.22 * d,
+        w * 0.27,
+        rnd(0.74, 2.08),
+        d * 0.27,
+        base,
+        9,
+      );
+    if (x < 130 && h > 14) {
+      for (let f = -1; f <= 1; f += 2)
+        for (let i = 0; i < 3; i++)
+          box(
+            x + w * 0.14 * i,
+            y + 0.29,
+            z + f * d * 0.29,
+            1.34,
+            0.72,
+            1.5,
+            stucco,
+          );
+    }
+    if (x < 215) {
+      if (x < 102)
+        for (let v = 0; v < d; v += 2.94)
+          box(
+            x - w * 0.5 - 0.12,
+            4,
+            z - d * 0.5 + v,
+            0.23,
+            h,
+            0.135,
+            mul(base, 0.96),
+          );
+      if (x < 102 && h > 10)
+        box(
+          x - w * 0.5 - 0.24,
+          6.2,
+          z - d * 0.45,
+          0.49,
+          h * 0.69,
+          0.74,
+          rand() < 0.5 ? [0.57, 0.183, 0.12] : [0.09, 0.165, 0.23],
+        );
+      for (let j = 0; j < d - 1; j += 3.1) {
+        box(
+          x - w / 2 - 0.28,
+          4.11,
+          z - d / 2 + j + 1.49,
+          0.57,
+          3.25,
+          2.57,
+          [0.165, 0.234, 0.27],
+          10,
+        );
+      }
+      box(
+        x - w / 2 - 0.67,
+        7.41,
+        z,
+        1.52,
+        0.45,
+        d + 0.21,
+        rand() < 0.6 ? wood : cream,
+      );
+      if (h > 15)
+        for (let t = 4; t < h; t += 3.1)
+          box(x - w / 2 - 0.19, t + 4, z, 0.56, 0.16, d + 0.14, cream);
+    }
+  }
+  for (let i = 0; i < 120; i++) {
+    let x = rnd(55, 58),
+      z = rnd(-205, 350),
+      h = rnd(3, 6);
+    if (z > 60 && z < 112) continue;
+    tube([x, 5, z], [x, 5 + h, z], 0.111, 0.086, wood, 1, 5);
+    for (let j = 0; j < 5; j++)
+      blob(
+        x + rnd(-1, 1),
+        5 + h + rnd(-1, 1),
+        z + rnd(-1, 1),
+        rnd(0.84, 1.8),
+        rnd(0.95, 2),
+        rnd(0.75, 1.8),
+        mul(grass, rnd(0.65, 1.16)),
+        5,
+        6,
+        3,
+      );
+  }
+  for (let z of [10, 83, 165])
+    for (let i = 0; i < 10; i++)
+      box(59.3 + i * 1.28, 5.292, z, 0.49, 0.02, 3.55, cream);
+  for (let j = -16; j <= 17; j++) {
+    const z = 80 + j * 22;
+    if (j === 1 || j === -3 || j === 5) continue;
+    block(
+      85 + rnd(-7, 5),
+      z,
+      rnd(13, 17),
+      rnd(16, 21.4),
+      j < -5 ? rnd(18, 25) : j > 4 ? rnd(14, 19) : rnd(6, 13.5),
+      Math.floor(rand() * 5),
+      j > 4,
+    );
+  }
+  for (let i = 0; i < 22; i++) {
+    let x = 119 + i * 28;
+    for (let j = -22; j < 25; j++) {
+      const z = j * 27 + rand() * 6;
+      if (rand() < 0.24 || j % 8 === 2) continue;
+      block(
+        x + rnd(-4, 4),
+        z,
+        rnd(9, 21),
+        rnd(10, 23),
+        rnd(3.9, 10) + rand() ** 8 * 12,
+        Math.floor(rand() * 5),
+        rand() < 0.17,
+      );
+    }
+  }
+  group();
+  for (let i = 0; i < 2600; i++) {
+    const x = rnd(80, 660),
+      z = rnd(-650, 745),
+      r = rnd(2.2, 7.48);
+    blob(
+      x,
+      4 + r * 0.69,
+      z,
+      r,
+      r * 1.16,
+      r,
+      mul(grass, rnd(0.65, 1.29)),
+      5,
+      5,
+      3,
+    );
+  }
+  group(false);
+  // Distant inland ridge, rendered at landscape scale
+  for (let row = 0; row < 3; row++) {
+    const x = 737 + row * 178;
+    function ridge(z) {
+      return (
+        28 +
+        row * 18 +
+        14 * sin(z * 0.011 + row * 4) +
+        9 * cos(z * 0.023 + row) +
+        5 * cos(z * 0.033) +
+        1.4 * sin(z * 0.13) +
+        2 * rand()
+      );
+    }
+    let last;
+    for (let i = -440; i <= 440; i++) {
+      const z = i * 7,
+        t = [x, ridge(z), z],
+        b = [x, -3, z];
+      if (last) quad(last[0], last[1], t, b, [0.156, 0.311, 0.31], 12);
+      last = [b, t];
+    }
+  }
+  group(false);
+
   for (let [x, z, r] of [
-    [-103, 113, 0.69],
-    [-130, 49, 0.48],
-    [-99, -36, 0.88],
-    [-156, 161, 0.36],
+    [-159, 275, 0.69],
+    [-196, 250, 0.48],
+    [-187, -148, 0.88],
+    [-222, 312, 0.36],
   ]) {
     tube([x, 0.15, z], [x, 9 * r, z], 0.046, 0.036, cream);
     tri(
@@ -646,14 +1009,14 @@ function buildWorld(gl, mobile) {
     box(x, 0.09, z, 1.69 * r, 0.22 * r, 6.8 * r, red);
   }
   group(false);
-  for (let X = -6; X < 26; X += 4)
-    for (let Z = -10; Z < 98; Z += 4) {
-      if (X < 14 && Z > 14) continue;
-      for (let j = 0; j < (mobile ? 200 : 345); j++) {
+  for (let X = -10; X < 54; X += 4)
+    for (let Z = -10; Z < 148; Z += 4) {
+      if (X < 42 && Z > 14) continue;
+      for (let j = 0; j < (mobile ? 90 : 165); j++) {
         let x = X + 4 * rand(),
           z = Z + 4 * rand(),
           y = ground(x, z);
-        let density = ease(13, 3, z) * ease(-5, 0, x) + ease(15, 20, x);
+        let density = ease(13, 3, z) * ease(-10, 1, x) + ease(41, 47, x);
         if (rand() > density || (Math.abs(x - track(z)) < 1.4 && z < 13))
           continue;
         let h = rnd(0.12, 0.55) * density,
