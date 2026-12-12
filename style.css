@@ -449,3 +449,7 @@ p {
     height: 91px;
   }
 }
+
+.sources { margin-top:18px; font-size:11px; color:#d4e1e3; line-height:1.65 }
+.sources a{color:#ffdb96}
+dialog {max-height:90dvh; overflow-y:auto;touch-action:pan-y}

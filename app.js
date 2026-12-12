@@ -112,7 +112,7 @@ async function main() {
     route();
   }
   function place(i) {
-    jump(stops[i], [-0.36, -0.28, -0.84][i], [-0.168, -0.106, -0.145][i]);
+    jump(stops[i], [-0.422, -0.37, -0.81][i], [-0.129, -0.084, -0.13][i]);
   }
   const markers = Array.from(document.querySelectorAll("[data-stop]"));
   place(0);
