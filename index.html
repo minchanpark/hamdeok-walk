@@ -12,7 +12,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="description" content="서우봉을 바라보며 함덕의 백사장과 얕은 바다를 걷는 3D 제주 산책.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23058c9f'/%3E%3Ccircle cx='19' cy='10' r='6' fill='%23ffe4a2'/%3E%3Cpath d='M3 20Q8 15 16 20T29 20M4 25Q8 20 16 25T28 25' stroke='white' fill='none' stroke-width='2'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <canvas aria-label="제주 함덕해수욕장 3D 산책" tabindex="0"></canvas>
@@ -30,6 +30,10 @@
 <button id="full" aria-label="전체 화면" title="전체 화면"><svg><path class="off" d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/><path class="on" d="M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5"/></svg></button>
 </nav>
 </header>
+<div id="visits" hidden>
+<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7.5" r="3.5"/><path d="M2.5 20v-1.5A5.5 5.5 0 0 1 8 13h2a5.5 5.5 0 0 1 5.5 5.5V20m.5-16a3.5 3.5 0 0 1 0 7m1 2a5.6 5.6 0 0 1 4.5 5.5V20"/></svg>
+<span>오늘 <b id="today"></b>명</span><i></i><span>누적 <b id="total"></b>명</span>
+</div>
 <div class="flight-ui">
 <button id="view" title="시점 전환 (V)"><svg viewBox="0 0 24 24"><path d="M2 15l10-5 10 5-10 5-10-5Zm0-5 10-5 10 5"/></svg><span>지상으로</span></button>
 <div id="altitude"><button id="higher" aria-label="고도 높이기" title="고도 높이기 (E)">＋</button><button id="home" title="항공 전경으로 복귀" aria-label="항공 전경으로 복귀"><span>63 m</span></button><button id="lower" aria-label="고도 낮추기" title="고도 낮추기 (Q)">−</button></div></div>
@@ -65,6 +69,7 @@
 <dt>시선 돌리기</dt><dd>화면 드래그</dd>
 </dl>
 <p>고도 숫자를 누르면 처음 전경으로 돌아갑니다. 아래 지점 이름을 누르면 해당 장소에 착지합니다. 항공 전경에서 자동 산책을 누르면 입구까지 날아간 뒤 물가까지 걸어갑니다. 직접 움직이면 자동 산책이 멈춥니다.</p>
+<div id="visit-status"></div>
 <div class="sources">서우봉 원경 · <a href="https://commons.wikimedia.org/wiki/File:Hamdeok_Beach_May_2026_04.jpg" target="_blank" rel="noopener">Grapesurgeon</a> 사진 일부를 잘라 색상과 원근을 조정했습니다. <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a><br>하늘과 재질 · <a href="https://polyhaven.com/" target="_blank" rel="noopener">Poly Haven</a> CC0</div>
 </dialog>
 <script>
@@ -73,4 +78,5 @@ document.querySelectorAll('svg:not([viewBox])').forEach(s=>s.setAttribute("viewB
 <script src="scene.js?v=3"></script>
 <script src="shaders.js?v=3"></script>
 <script src="render.js?v=3"></script>
-<script src="app.js?v=3"></script></body></html>
+<script src="app.js?v=3"></script>
+<script src="visits.js?v=1"></script></body></html>
